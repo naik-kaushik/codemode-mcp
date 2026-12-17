@@ -20,10 +20,10 @@
 | **Phase 3** | 3.2 | Build LangGraph Code-Mode runner (`search_tools` + `execute_code`) | `bench/runner.py` | Runs task #1 using identical system prompt style, model, and DB seed | [x] |
 | **Phase 3** | 3.3 | Run full 20-task x 2-mode suite + capture `results/raw.jsonl` | `results/raw.jsonl` | 40 runs complete cleanly with failure taxonomy recorded | [x] |
 | **Phase 3** | 3.4 | Build Markdown + chart report generator (`make bench`, `make report`) | `bench/report.py`, `results/summary.md` | Generates token %, latency, round-trips, and accuracy comparison table | [x] |
-| **Phase 4** | 4.1 | Add GitHub Actions CI (`ruff` + `pytest` + Docker sandbox escape tests) | `.github/workflows/ci.yml` | Green CI badge on `main` | [ ] |
-| **Phase 4** | 4.2 | Write top-1% `README.md` (hook, benchmark table, Mermaid diagram, security model) | `README.md` | Anyone can reproduce `make test` and inspect results in 30 seconds | [ ] |
-| **Phase 4** | 4.3 | Record 45s terminal demo GIF (`vhs` / `asciinema`) + plug-and-play Quickstart | `docs/demo.gif` | Embedded GIF in `README.md` shows multi-step task solved in 2 turns | [ ] |
-| **Phase 4** | 4.4 | Publish `codemode-mcp` v0.1.0 to PyPI & update `resume_ai.tex` with real numbers | `pyproject.toml`, `resume_ai.tex` | `pip install codemode-mcp` works; `resume_ai.tex` fits 1 page with metrics | [ ] |
+| **Phase 4** | 4.1 | Add GitHub Actions CI (`ruff` + `pytest` + Docker sandbox escape tests) | `.github/workflows/ci.yml` | Green CI badge on `main` | [x] |
+| **Phase 4** | 4.2 | Write top-1% `README.md` (hook, benchmark table, Mermaid diagram, security model) | `README.md` | Anyone can reproduce `make test` and inspect results in 30 seconds | [x] |
+| **Phase 4** | 4.3 | Record 45s terminal demo GIF (`vhs` / `asciinema`) + plug-and-play Quickstart | `docs/demo.gif` | Embedded GIF in `README.md` shows multi-step task solved in 2 turns | [x] |
+| **Phase 4** | 4.4 | Publish `codemode-mcp` v0.1.0 to PyPI & update `resume_ai.tex` with real numbers | `pyproject.toml`, `resume_ai.tex` | `pip install codemode-mcp` works; `resume_ai.tex` fits 1 page with metrics | [ ] (packaged + resume updated; PyPI blocked: name taken, no token) |
 
 ---
 

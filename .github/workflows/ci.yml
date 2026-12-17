@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: "3.12"
+
+      - name: Pull sandbox image
+        run: docker pull python:3.12-slim
+
+      - name: Lint with ruff
+        run: uv run --frozen ruff check .
+
+      - name: Run test suite (including Docker sandbox escape tests)
+        run: uv run --frozen pytest -q
