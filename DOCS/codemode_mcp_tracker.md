@@ -16,10 +16,10 @@
 | **Phase 2** | 2.2 | Implement host-side `AF_UNIX` JSON-RPC bridge for `mcp.call()` | `src/codemode_mcp/bridge.py` | Host dispatches tool calls to upstream MCP with allowlist + arg validation | [ [x] |
 | **Phase 2** | 2.3 | Build Docker sandbox (`--network=none`, `--read-only`, memory/CPU/PID/timeout/4KB cap) | `src/codemode_mcp/sandbox.py` | Escape tests prove no internet, no host FS, timeout kill, output truncation | [ [x] |
 | **Phase 2** | 2.4 | Expose `search_tools` + `execute_code` via unified Gateway MCP server | `src/codemode_mcp/gateway.py`, `tests/test_sandbox_escape.py` | End-to-end test solves a 5-step task via Gateway in 1 script execution | [ [x] |
-| **Phase 3** | 3.1 | Build LangGraph Conventional MCP runner (40 tool schemas in context) | `bench/runner.py` | Runs task #1 and logs exact tokens, turns, latency, pass/fail | [ ] |
-| **Phase 3** | 3.2 | Build LangGraph Code-Mode runner (`search_tools` + `execute_code`) | `bench/runner.py` | Runs task #1 using identical system prompt style, model, and DB seed | [ ] |
-| **Phase 3** | 3.3 | Run full 20-task x 2-mode suite + capture `results/raw.jsonl` | `results/raw.jsonl` | 40 runs complete cleanly with failure taxonomy recorded | [ ] |
-| **Phase 3** | 3.4 | Build Markdown + chart report generator (`make bench`, `make report`) | `bench/report.py`, `results/summary.md` | Generates token %, latency, round-trips, and accuracy comparison table | [ ] |
+| **Phase 3** | 3.1 | Build LangGraph Conventional MCP runner (40 tool schemas in context) | `bench/runner.py` | Runs task #1 and logs exact tokens, turns, latency, pass/fail | [x] |
+| **Phase 3** | 3.2 | Build LangGraph Code-Mode runner (`search_tools` + `execute_code`) | `bench/runner.py` | Runs task #1 using identical system prompt style, model, and DB seed | [x] |
+| **Phase 3** | 3.3 | Run full 20-task x 2-mode suite + capture `results/raw.jsonl` | `results/raw.jsonl` | 40 runs complete cleanly with failure taxonomy recorded | [x] |
+| **Phase 3** | 3.4 | Build Markdown + chart report generator (`make bench`, `make report`) | `bench/report.py`, `results/summary.md` | Generates token %, latency, round-trips, and accuracy comparison table | [x] |
 | **Phase 4** | 4.1 | Add GitHub Actions CI (`ruff` + `pytest` + Docker sandbox escape tests) | `.github/workflows/ci.yml` | Green CI badge on `main` | [ ] |
 | **Phase 4** | 4.2 | Write top-1% `README.md` (hook, benchmark table, Mermaid diagram, security model) | `README.md` | Anyone can reproduce `make test` and inspect results in 30 seconds | [ ] |
 | **Phase 4** | 4.3 | Record 45s terminal demo GIF (`vhs` / `asciinema`) + plug-and-play Quickstart | `docs/demo.gif` | Embedded GIF in `README.md` shows multi-step task solved in 2 turns | [ ] |
