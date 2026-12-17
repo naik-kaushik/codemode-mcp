@@ -9,6 +9,7 @@ import json
 import os
 import random
 import sqlite3
+import subprocess
 import sys
 from pathlib import Path
 
@@ -762,6 +763,31 @@ async def test_cli_proxy_serves_exactly_two_tools_over_mcp_stdio(db_path: Path) 
         assert payload["exit_code"] == 0, payload
         assert "workspace_count=15" in payload["stdout"]
         assert payload["tool_calls_count"] == 1
+
+
+def test_cli_check_connects_and_searches_without_mcp_client(db_path: Path) -> None:
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "codemode_mcp",
+            "--mock-db",
+            str(db_path),
+            "--check",
+            "--check-query",
+            "credit quota",
+            "--upstream",
+            sys.executable,
+            str(SERVER_SCRIPT),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        env={**os.environ, "FASTMCP_LOG_LEVEL": "ERROR"},
+    )
+    assert "Connected: 40 upstream tools indexed" in completed.stdout
+    assert "search_tools('credit quota', top_k=5):" in completed.stdout
+    assert "def get_credit_usage(workspace_id: str)" in completed.stdout
 
 
 async def _bridge_request(socket_path: Path, payload: dict) -> dict:

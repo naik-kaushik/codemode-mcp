@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import contextlib
+import os
 import sys
 from pathlib import Path
 
@@ -14,12 +15,47 @@ from .gateway import CodeModeGateway, create_proxy_server
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="codemode-mcp",
-        description="Expose any stdio MCP server through search_tools + execute_code.",
+        description="Expose any stdio or Streamable HTTP MCP server through search_tools + execute_code.",
     )
     parser.add_argument(
         "--upstream",
         nargs=argparse.REMAINDER,
-        help="Upstream MCP server command, e.g. --upstream uv run python bench/mock_mcp_server.py",
+        help="Upstream stdio MCP server command, e.g. --upstream uv run python bench/mock_mcp_server.py",
+    )
+    parser.add_argument(
+        "--upstream-url",
+        default=None,
+        help="Upstream Streamable HTTP MCP server URL, e.g. https://api.githubcopilot.com/mcp/",
+    )
+    parser.add_argument(
+        "--bearer-token-env",
+        metavar="VAR",
+        default=None,
+        help="Read a bearer token from environment variable VAR and send it as Authorization: Bearer.",
+    )
+    parser.add_argument(
+        "--header",
+        action="append",
+        default=[],
+        metavar="NAME: VALUE",
+        help="Literal HTTP header for --upstream-url (repeatable; avoid secrets in argv).",
+    )
+    parser.add_argument(
+        "--header-env",
+        action="append",
+        default=[],
+        metavar="NAME=VAR",
+        help="HTTP header whose value is read from environment variable VAR (repeatable).",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Connect to the upstream, print indexed tools, and exit (no MCP client needed).",
+    )
+    parser.add_argument(
+        "--check-query",
+        default=None,
+        help="With --check, also run search_tools for this query and print the matching stubs.",
     )
     parser.add_argument(
         "--mock-db",
@@ -33,27 +69,76 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _upstream_headers(args: argparse.Namespace) -> dict[str, str]:
+    headers: dict[str, str] = {}
+    for raw in args.header or []:
+        if ":" not in raw:
+            raise ValueError(f"Invalid --header {raw!r}; expected 'Name: Value'")
+        name, value = raw.split(":", 1)
+        headers[name.strip()] = value.strip()
+    for raw in args.header_env or []:
+        if "=" not in raw:
+            raise ValueError(f"Invalid --header-env {raw!r}; expected 'Name=ENV_VAR'")
+        name, var = raw.split("=", 1)
+        value = os.environ.get(var.strip())
+        if value is None:
+            raise ValueError(f"Environment variable {var.strip()!r} is not set")
+        headers[name.strip()] = value
+    if args.bearer_token_env:
+        token = os.environ.get(args.bearer_token_env)
+        if not token:
+            raise ValueError(
+                f"Environment variable {args.bearer_token_env!r} is not set"
+            )
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 async def _serve(args: argparse.Namespace) -> None:
     upstream = list(args.upstream or [])
     if upstream and upstream[0] == "--":
         upstream = upstream[1:]
-    if not upstream:
+    if args.upstream_url and upstream:
+        raise ValueError("Specify either --upstream-url or --upstream, not both")
+    if not args.upstream_url and not upstream:
         default_server = Path.cwd() / "bench" / "mock_mcp_server.py"
         upstream = [sys.executable, str(default_server)]
     env = {}
     if args.mock_db:
         env["MOCK_DB_PATH"] = args.mock_db
 
-    gateway = CodeModeGateway(
-        upstream,
-        upstream_env=env or None,
-        image=args.image,
-        max_tool_calls=args.max_tool_calls,
-        exec_timeout=args.exec_timeout,
-        call_timeout=args.call_timeout,
-    )
+    if args.upstream_url:
+        gateway = CodeModeGateway(
+            upstream_url=args.upstream_url,
+            upstream_headers=_upstream_headers(args) or None,
+            image=args.image,
+            max_tool_calls=args.max_tool_calls,
+            exec_timeout=args.exec_timeout,
+            call_timeout=args.call_timeout,
+        )
+    else:
+        gateway = CodeModeGateway(
+            upstream,
+            upstream_env=env or None,
+            image=args.image,
+            max_tool_calls=args.max_tool_calls,
+            exec_timeout=args.exec_timeout,
+            call_timeout=args.call_timeout,
+        )
     await gateway.start()
     try:
+        if args.check:
+            tools = sorted(gateway.index.tool_names) if gateway.index else []
+            print(f"Connected: {len(tools)} upstream tools indexed")
+            if args.check_query:
+                print()
+                print(f"search_tools({args.check_query!r}, top_k=5):")
+                print(gateway.search_tools(args.check_query, top_k=5))
+            else:
+                preview = ", ".join(tools[:10])
+                suffix = f" ... (+{len(tools) - 10} more)" if len(tools) > 10 else ""
+                print(f"Tools: {preview}{suffix}")
+            return
         server = create_proxy_server(gateway)
         await server.run_stdio_async()
     finally:

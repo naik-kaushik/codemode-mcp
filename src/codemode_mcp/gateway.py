@@ -15,6 +15,7 @@ from typing import Any
 
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.client.streamable_http import streamablehttp_client
 from mcp.server.fastmcp import FastMCP
 
 from .bridge import BridgeServer, socket_workdir_parent
@@ -31,9 +32,11 @@ class CodeModeGateway:
 
     def __init__(
         self,
-        upstream_command: Sequence[str],
+        upstream_command: Sequence[str] | None = None,
         *,
         upstream_env: dict[str, str] | None = None,
+        upstream_url: str | None = None,
+        upstream_headers: dict[str, str] | None = None,
         image: str = "python:3.12-slim",
         max_tool_calls: int = 100,
         exec_timeout: float = DEFAULT_TIMEOUT_SECONDS,
@@ -41,9 +44,13 @@ class CodeModeGateway:
         max_output_chars: int = DEFAULT_MAX_OUTPUT_CHARS,
         sandbox: DockerSandbox | None = None,
     ) -> None:
-        if not upstream_command:
-            raise ValueError("upstream_command must be a non-empty sequence")
-        self.upstream_command = list(upstream_command)
+        if bool(upstream_command) == bool(upstream_url):
+            raise ValueError(
+                "Provide exactly one of upstream_command or upstream_url"
+            )
+        self.upstream_command = list(upstream_command) if upstream_command else []
+        self.upstream_url = upstream_url
+        self.upstream_headers = dict(upstream_headers) if upstream_headers else None
         self.upstream_env = dict(upstream_env) if upstream_env else None
         self.max_tool_calls = max_tool_calls
         self.exec_timeout = exec_timeout
@@ -79,17 +86,27 @@ class CodeModeGateway:
         """Spawn and initialize the upstream MCP server and build the schema index."""
         if self._started:
             return
-        env: dict[str, str] | None = None
-        if self.upstream_env is not None:
-            env = {**os.environ, **self.upstream_env}
-        params = StdioServerParameters(
-            command=self.upstream_command[0],
-            args=self.upstream_command[1:],
-            env=env,
-        )
         stack = AsyncExitStack()
         try:
-            read_stream, write_stream = await stack.enter_async_context(stdio_client(params))
+            if self.upstream_url is not None:
+                transport = streamablehttp_client(
+                    self.upstream_url,
+                    headers=self.upstream_headers,
+                    timeout=30,
+                )
+                read_stream, write_stream, _ = await stack.enter_async_context(transport)
+            else:
+                env: dict[str, str] | None = None
+                if self.upstream_env is not None:
+                    env = {**os.environ, **self.upstream_env}
+                params = StdioServerParameters(
+                    command=self.upstream_command[0],
+                    args=self.upstream_command[1:],
+                    env=env,
+                )
+                read_stream, write_stream = await stack.enter_async_context(
+                    stdio_client(params)
+                )
             session = await stack.enter_async_context(ClientSession(read_stream, write_stream))
             await session.initialize()
             tools_result = await session.list_tools()
