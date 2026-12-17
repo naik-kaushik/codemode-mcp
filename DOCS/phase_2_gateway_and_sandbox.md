@@ -80,12 +80,12 @@ Wrap `schema_index.py` + `bridge.py` + `sandbox.py` into a `CodeModeGateway` cla
 
 ## Expected Output & Exit Criteria at End of Phase 2
 Write `tests/test_sandbox_escape.py` and `tests/test_gateway.py` proving all of the following pass:
-- [ ] **Schema discovery test:** `search_tools("credit quota")` returns billing tools as compact typed Python stubs (`< 500` tokens).
-- [ ] **End-to-end execution test:** Calling `execute_code` with a multi-step script (looping over deals + writing notes) mutates the mock SQLite DB via the `AF_UNIX` bridge and returns printed summary output.
-- [ ] **Network isolation test:** Running `urllib.request.urlopen("https://example.com")` or `socket.create_connection(("1.1.1.1", 80))` inside `execute_code` fails immediately.
-- [ ] **Filesystem isolation test:** Attempting to read `/etc/shadow` or write outside `/tmp` fails (`PermissionError` / `Read-only file system`).
-- [ ] **Resource & runaway protection tests:**
+- [x] **Schema discovery test:** `search_tools("credit quota")` returns billing tools as compact typed Python stubs (`< 500` tokens).
+- [x] **End-to-end execution test:** Calling `execute_code` with a multi-step script (looping over deals + writing notes) mutates the mock SQLite DB via the `AF_UNIX` bridge and returns printed summary output.
+- [x] **Network isolation test:** Running `urllib.request.urlopen("https://example.com")` or `socket.create_connection(("1.1.1.1", 80))` inside `execute_code` fails immediately.
+- [x] **Filesystem isolation test:** Attempting to read `/etc/shadow` or write outside `/tmp` fails (`PermissionError` / `Read-only file system`).
+- [x] **Resource & runaway protection tests:**
   - `while True: pass` is killed cleanly within timeout and returns a clean timeout error.
   - `print("x" * 50000)` is truncated to `<= 4KB`.
   - Calling `mcp.call("nonexistent_tool")` or > `max_tool_calls` is blocked by the host bridge.
-- [ ] **Fork bomb / PID limit test:** Spawning excessive subprocesses fails due to `--pids-limit=32`.
+- [x] **Fork bomb / PID limit test:** Spawning excessive subprocesses fails due to `--pids-limit=32`.

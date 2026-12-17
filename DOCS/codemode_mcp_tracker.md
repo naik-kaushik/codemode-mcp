@@ -12,10 +12,10 @@
 | **Phase 1** | 1.2 | Build deterministic SQLite fixture + reset helper (CRM, Issues, Billing) | `bench/seed.py` | `reset_db()` produces identical byte/row snapshot across runs | [ [x] |
 | **Phase 1** | 1.3 | Build 40-tool upstream `FastMCP` server over `stdio` | `bench/mock_mcp_server.py` | `tools/list` returns >= 40 tools with rich realistic schemas | [ [x] |
 | **Phase 1** | 1.4 | Define 20 multi-step tasks (4 tiers x 5) + deterministic DB verifiers | `bench/tasks.py`, `tests/test_mock_server.py` | All 20 verifiers fail on fresh DB and pass on reference solutions | [ [x] |
-| **Phase 2** | 2.1 | Implement MCP `tools/list` compiler + BM25 `search_tools` index | `src/codemode_mcp/schema_index.py` | Searching `"stale deals"` returns top-K relevant typed Python stubs | [ ] |
-| **Phase 2** | 2.2 | Implement host-side `AF_UNIX` JSON-RPC bridge for `mcp.call()` | `src/codemode_mcp/bridge.py` | Host dispatches tool calls to upstream MCP with allowlist + arg validation | [ ] |
-| **Phase 2** | 2.3 | Build Docker sandbox (`--network=none`, `--read-only`, memory/CPU/PID/timeout/4KB cap) | `src/codemode_mcp/sandbox.py` | Escape tests prove no internet, no host FS, timeout kill, output truncation | [ ] |
-| **Phase 2** | 2.4 | Expose `search_tools` + `execute_code` via unified Gateway MCP server | `src/codemode_mcp/gateway.py`, `tests/test_sandbox_escape.py` | End-to-end test solves a 5-step task via Gateway in 1 script execution | [ ] |
+| **Phase 2** | 2.1 | Implement MCP `tools/list` compiler + BM25 `search_tools` index | `src/codemode_mcp/schema_index.py` | Searching `"stale deals"` returns top-K relevant typed Python stubs | [ [x] |
+| **Phase 2** | 2.2 | Implement host-side `AF_UNIX` JSON-RPC bridge for `mcp.call()` | `src/codemode_mcp/bridge.py` | Host dispatches tool calls to upstream MCP with allowlist + arg validation | [ [x] |
+| **Phase 2** | 2.3 | Build Docker sandbox (`--network=none`, `--read-only`, memory/CPU/PID/timeout/4KB cap) | `src/codemode_mcp/sandbox.py` | Escape tests prove no internet, no host FS, timeout kill, output truncation | [ [x] |
+| **Phase 2** | 2.4 | Expose `search_tools` + `execute_code` via unified Gateway MCP server | `src/codemode_mcp/gateway.py`, `tests/test_sandbox_escape.py` | End-to-end test solves a 5-step task via Gateway in 1 script execution | [ [x] |
 | **Phase 3** | 3.1 | Build LangGraph Conventional MCP runner (40 tool schemas in context) | `bench/runner.py` | Runs task #1 and logs exact tokens, turns, latency, pass/fail | [ ] |
 | **Phase 3** | 3.2 | Build LangGraph Code-Mode runner (`search_tools` + `execute_code`) | `bench/runner.py` | Runs task #1 using identical system prompt style, model, and DB seed | [ ] |
 | **Phase 3** | 3.3 | Run full 20-task x 2-mode suite + capture `results/raw.jsonl` | `results/raw.jsonl` | 40 runs complete cleanly with failure taxonomy recorded | [ ] |

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -27,6 +28,47 @@ async def mock_session(db_path: Path) -> AsyncIterator[ClientSession]:
     async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
         yield session
+
+
+def leftover_sandbox_containers() -> list[str]:
+    """Return names of any leftover ``codemode-*`` containers."""
+    completed = subprocess.run(
+        ["docker", "ps", "-a", "--filter", "name=codemode-", "--format", "{{.Names}}"],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return [line.strip() for line in completed.stdout.splitlines() if line.strip()]
+
+
+def make_gateway(db_path: Path, **kwargs: Any):
+    """Create an unstarted CodeModeGateway pointed at an isolated mock DB."""
+    from codemode_mcp.gateway import CodeModeGateway
+
+    return CodeModeGateway(
+        [sys.executable, str(SERVER_SCRIPT)],
+        upstream_env={"MOCK_DB_PATH": str(db_path)},
+        **kwargs,
+    )
+
+
+async def call_session_tool(
+    session: ClientSession,
+    name: str,
+    arguments: dict[str, Any] | None = None,
+) -> Any:
+    result = await session.call_tool(name, arguments or {})
+    if result.isError:
+        text = "".join(
+            getattr(content, "text", "") for content in result.content
+        ).strip()
+        raise RuntimeError(text or f"Tool {name} failed")
+    if result.structuredContent is not None and "result" in result.structuredContent:
+        return result.structuredContent["result"]
+    texts = [getattr(content, "text", "") for content in result.content]
+    if len(texts) == 1:
+        return json.loads(texts[0])
+    return [json.loads(text) for text in texts]
 
 
 def make_caller(
