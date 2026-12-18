@@ -98,13 +98,15 @@ git clone https://github.com/naik-kaushik/codemode-mcp && cd codemode-mcp && uv 
 uv run codemode-mcp --upstream npx -y @modelcontextprotocol/server-filesystem .
 # Or run the bundled 40-tool CRM mock server:
 uv run codemode-mcp --mock-db bench/mock.db --upstream uv run python bench/mock_mcp_server.py
+# For stdio servers that need env vars (flags must come before --upstream):
+uv run codemode-mcp --env API_KEY=... --env-file ./server.env --upstream npx -y some-mcp-server
 ```
 
 The gateway speaks MCP over stdio and exposes exactly two tools: `search_tools(query, top_k)` and `execute_code(code)`. No upstream changes are required—any server you could launch from a command line works. To run the test suite and benchmark locally:
 
 ```bash
 make lint        # ruff
-make test        # 99 tests incl. Docker sandbox escape tests (no API keys needed)
+make test        # 106 tests incl. Docker sandbox escape tests (no API keys needed)
 make bench       # 20 tasks x 2 modes (needs GEMINI_API_KEY + Docker)
 make report      # regenerate results/summary.md from results/raw.jsonl
 ```
@@ -212,7 +214,7 @@ same JSONL schema as `results/raw.jsonl` plus `suite` / `upstream` fields.
 ```text
 src/codemode_mcp/    Gateway, BM25 schema index, AF_UNIX bridge, Docker sandbox, CLI, config wizard
 bench/              40-tool mock MCP server, SQLite fixture, 20 tasks, dual-mode LangGraph runner, generic suites/runner, demo
-tests/              99 tests: schema index, bridge/gateway, sandbox isolation, tasks, runner/report, generic benchmark, wizard
+tests/              106 tests: schema index, bridge/gateway, sandbox isolation, tasks, runner/report, generic benchmark, wizard, CLI env
 docs/               Phase guides, tracker, demo.gif
 results/            raw.jsonl (40 real runs) + generated summary.md
 ```

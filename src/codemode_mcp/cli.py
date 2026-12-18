@@ -65,6 +65,19 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Sets MOCK_DB_PATH in the upstream server environment.",
     )
+    parser.add_argument(
+        "--env",
+        action="append",
+        default=[],
+        metavar="KEY=VALUE",
+        help="Environment variable for the stdio upstream server (repeatable).",
+    )
+    parser.add_argument(
+        "--env-file",
+        default=None,
+        metavar="PATH",
+        help="Load KEY=VALUE environment variables for the stdio upstream from PATH.",
+    )
     parser.add_argument("--max-tool-calls", type=int, default=100)
     parser.add_argument("--exec-timeout", type=float, default=15.0)
     parser.add_argument("--call-timeout", type=float, default=10.0)
@@ -97,18 +110,60 @@ def _upstream_headers(args: argparse.Namespace) -> dict[str, str]:
     return headers
 
 
+def _parse_env_file(path: Path) -> dict[str, str]:
+    if not path.exists():
+        raise ValueError(f"Env file not found: {path}")
+    env: dict[str, str] = {}
+    for line_number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("export "):
+            line = line[len("export ") :].strip()
+        if "=" not in line:
+            raise ValueError(
+                f"Invalid line {line_number} in {path}: expected KEY=VALUE"
+            )
+        key, value = line.split("=", 1)
+        key = key.strip()
+        if not key:
+            raise ValueError(f"Invalid line {line_number} in {path}: empty key")
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"'}:
+            value = value[1:-1]
+        env[key] = value
+    return env
+
+
+def _upstream_env(args: argparse.Namespace) -> dict[str, str]:
+    env: dict[str, str] = {}
+    if args.mock_db:
+        env["MOCK_DB_PATH"] = args.mock_db
+    if args.env_file:
+        env.update(_parse_env_file(Path(args.env_file).expanduser()))
+    for raw in args.env or []:
+        if "=" not in raw:
+            raise ValueError(f"Invalid --env {raw!r}; expected KEY=VALUE")
+        key, value = raw.split("=", 1)
+        key = key.strip()
+        if not key:
+            raise ValueError(f"Invalid --env {raw!r}; key is empty")
+        env[key] = value
+    return env
+
+
 async def _serve(args: argparse.Namespace) -> None:
     upstream = list(args.upstream or [])
     if upstream and upstream[0] == "--":
         upstream = upstream[1:]
     if args.upstream_url and upstream:
         raise ValueError("Specify either --upstream-url or --upstream, not both")
+    if args.upstream_url and (args.env or args.env_file):
+        raise ValueError("--env/--env-file are only valid with a stdio --upstream")
     if not args.upstream_url and not upstream:
         default_server = Path.cwd() / "bench" / "mock_mcp_server.py"
         upstream = [sys.executable, str(default_server)]
-    env = {}
-    if args.mock_db:
-        env["MOCK_DB_PATH"] = args.mock_db
+    env = _upstream_env(args)
 
     if args.upstream_url:
         gateway = CodeModeGateway(
