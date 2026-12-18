@@ -406,7 +406,7 @@ async def test_execute_code_cleans_workdir_when_bridge_start_fails(
 
 
 async def test_concurrent_execute_code_calls_share_upstream_safely(db_path: Path) -> None:
-    gateway = make_gateway(db_path, exec_timeout=15.0)
+    gateway = make_gateway(db_path, exec_timeout=45.0)
     await gateway.start()
 
     def script(note_body: str) -> str:
@@ -619,7 +619,7 @@ async def _run_reference_task_worker(
 ) -> list[tuple[str, str]]:
     db = tmp_path / f"reference_worker_{worker_index}.db"
     reset_db(db)
-    gateway = make_gateway(db, max_tool_calls=300, exec_timeout=20.0)
+    gateway = make_gateway(db, max_tool_calls=300, exec_timeout=60.0)
     await gateway.start()
     failures: list[tuple[str, str]] = []
     try:
@@ -680,7 +680,7 @@ async def test_repeated_concurrent_executions_leave_no_leaks_and_upstream_health
     reset_db(db)
     temp_root = socket_workdir_parent()
     before_dirs = set(temp_root.glob("codemode-*"))
-    gateway = make_gateway(db, exec_timeout=15.0)
+    gateway = make_gateway(db, exec_timeout=45.0)
     await gateway.start()
     payloads: list[dict] = []
     try:

@@ -45,6 +45,9 @@ def make_gateway(db_path: Path, **kwargs: Any):
     """Create an unstarted CodeModeGateway pointed at an isolated mock DB."""
     from codemode_mcp.gateway import CodeModeGateway
 
+    # Functional tests should not flake if the runner's first container start
+    # is slow; timeout-specific tests pass an explicit smaller value.
+    kwargs.setdefault("exec_timeout", 45.0)
     return CodeModeGateway(
         [sys.executable, str(SERVER_SCRIPT)],
         upstream_env={"MOCK_DB_PATH": str(db_path)},

@@ -32,6 +32,9 @@ jobs:
       - name: Pull sandbox image
         run: docker pull python:3.12-slim
 
+      - name: Warm up sandbox container
+        run: docker run --rm python:3.12-slim python -c "print('sandbox ready')"
+
       - name: Lint with ruff
         run: uv run --frozen ruff check .
 
