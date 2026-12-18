@@ -195,6 +195,10 @@ class BridgeServer:
                     line = await reader.readline()
                 except (ValueError, asyncio.LimitOverrunError):
                     await self._send_error(writer, None, "Request line too large", "bad_request")
+                    # Discard the rest of the oversized line before closing. Closing a
+                    # Unix socket with unread inbound bytes can make Linux send RST,
+                    # which discards our response before the client can read it.
+                    await self._discard_oversized_request(reader)
                     break
                 if not line:
                     break
@@ -220,6 +224,23 @@ class BridgeServer:
             writer,
             {"id": request_id, "ok": False, "error": message, "code": code},
         )
+
+    async def _discard_oversized_request(
+        self,
+        reader: asyncio.StreamReader,
+        *,
+        timeout: float = 2.0,
+    ) -> None:
+        """Consume the remainder of an over-limit line so close() is graceful."""
+
+        async def _discard() -> None:
+            while True:
+                chunk = await reader.read(64 * 1024)
+                if not chunk or b"\n" in chunk:
+                    return
+
+        with contextlib.suppress(TimeoutError, ConnectionError, OSError):
+            await asyncio.wait_for(_discard(), timeout=timeout)
 
     async def _write_json(self, writer: asyncio.StreamWriter, payload: dict[str, Any]) -> None:
         data = (json.dumps(payload, ensure_ascii=False, default=str) + "\n").encode("utf-8")
