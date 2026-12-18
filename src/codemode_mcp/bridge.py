@@ -118,6 +118,7 @@ class BridgeServer:
         self._dispatch_lock = dispatch_lock or asyncio.Lock()
         self._attempts = 0
         self._dispatched = 0
+        self.calls: list[dict[str, Any]] = []
 
     @property
     def socket_path(self) -> Path:
@@ -136,6 +137,11 @@ class BridgeServer:
     def attempts(self) -> int:
         """Total well-formed bridge requests, including rejected ones."""
         return self._attempts
+
+    @property
+    def call_log(self) -> list[dict[str, Any]]:
+        """Tool calls that passed guardrails and were sent upstream (in order)."""
+        return self.calls
 
     async def start(self) -> Path:
         """Start listening on the Unix domain socket and return its path."""
@@ -293,6 +299,7 @@ class BridgeServer:
         # Every call that passes guardrails and is sent upstream counts, even if
         # the upstream tool returns an error, times out, or raises.
         self._dispatched += 1
+        self.calls.append({"tool": tool, "args": args})
 
         async with self._dispatch_lock:
             try:

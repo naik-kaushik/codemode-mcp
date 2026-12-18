@@ -841,4 +841,5 @@ async def test_bridge_validates_allowlist_args_and_per_call_timeout() -> None:
     assert timed_out["ok"] is False and timed_out["id"] == 4
     assert timed_out["code"] == "tool_timeout"
     assert bridge.tool_calls_count == 1
+    assert bridge.call_log == [{"tool": "slow_tool", "args": {"x": "a"}}]
     assert not bridge.socket_path.exists()

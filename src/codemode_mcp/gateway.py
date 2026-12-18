@@ -69,6 +69,9 @@ class CodeModeGateway:
         # Shared across execute_code invocations so upstream session calls stay
         # serialized even when multiple sandboxes run concurrently.
         self._dispatch_lock = asyncio.Lock()
+        # Upstream tool calls dispatched through execute_code, in order. Useful
+        # for observability and for benchmark verifiers.
+        self.tool_call_log: list[dict[str, Any]] = []
 
     @property
     def session(self) -> ClientSession:
@@ -192,6 +195,7 @@ class CodeModeGateway:
                 max_output_chars=self.max_output_chars,
             )
         finally:
+            self.tool_call_log.extend(bridge.call_log)
             await bridge.close()
             shutil.rmtree(workdir, ignore_errors=True)
 

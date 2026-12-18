@@ -1,0 +1,67 @@
+{
+  "name": "mock-crm",
+  "description": "Example generic suite targeting the bundled 40-tool mock CRM server with JSON verifiers.",
+  "upstream_command": ["python", "bench/mock_mcp_server.py"],
+  "env": {
+    "MOCK_DB_PATH": "results/generic_work.db",
+    "FASTMCP_LOG_LEVEL": "ERROR"
+  },
+  "setup": [
+    "python",
+    "-c",
+    "from pathlib import Path; from bench.seed import reset_db; reset_db(Path('results/generic_work.db'))"
+  ],
+  "tasks": [
+    {
+      "id": "G01_stale_deal_filter",
+      "tier": "filter_agg",
+      "prompt": "Using the CRM deal data as of 2026-06-01T00:00:00Z, find all deals that are in the 'Enterprise Sales' or 'Partner Channel' pipeline, are not closed (stage is not 'closed_won' or 'closed_lost'), have value_usd strictly greater than 5000, and whose last_activity_at is earlier than 2026-05-18T00:00:00Z (stale for more than 14 days). Return only a JSON object with keys: count (int), total_value_usd (int), and deal_ids (sorted list of deal IDs ascending).",
+      "verify": {
+        "type": "json",
+        "subset": {"count": 31, "total_value_usd": 1686500}
+      }
+    },
+    {
+      "id": "G02_owner_revenue_ranking",
+      "tier": "filter_agg",
+      "prompt": "Rank sales owners by total value_usd of their closed_won deals across all pipelines, descending. Tie-break equal totals by owner name ascending. Return only a JSON object {\"ranking\": [{\"owner\": <name>, \"revenue_usd\": <int>}, ...]} containing the top 3 owners in order.",
+      "verify": {
+        "type": "json",
+        "subset": {
+          "ranking": [
+            {"owner": "Priya Shah", "revenue_usd": 260000},
+            {"owner": "Marcus Reed", "revenue_usd": 211000},
+            {"owner": "Aisha Khan", "revenue_usd": 191000}
+          ]
+        }
+      }
+    },
+    {
+      "id": "G03_pr_churn_by_repo",
+      "tier": "filter_agg",
+      "prompt": "For merged pull requests only, aggregate diff churn per repository: additions, deletions, and churn = additions + deletions. Use the repository name (e.g. 'payments-api') as the repo label. Return only a JSON object {\"repos\": [{\"repo\": <name>, \"additions\": <int>, \"deletions\": <int>, \"churn\": <int>}, ...], \"total_churn\": <int>} with repos sorted by churn descending, then repo name ascending.",
+      "verify": {
+        "type": "json",
+        "subset": {"total_churn": 17159}
+      }
+    },
+    {
+      "id": "G04_overdue_invoice_totals",
+      "tier": "filter_agg",
+      "prompt": "Group all invoices with status 'overdue' by workspace. Return only a JSON object {\"total_overdue_usd\": <int>, \"overdue_count\": <int>, \"by_workspace\": [{\"workspace_id\": <id>, \"name\": <workspace name>, \"overdue_usd\": <int>}, ...]} including only workspaces with overdue invoices, sorted by overdue_usd descending then workspace_id ascending.",
+      "verify": {
+        "type": "json",
+        "subset": {"total_overdue_usd": 163000, "overdue_count": 9}
+      }
+    },
+    {
+      "id": "G05_issue_label_distribution",
+      "tier": "filter_agg",
+      "prompt": "Count how many issues contain each label across all issues regardless of status. Each issue contributes 1 to each distinct label in its labels list. Return only a JSON object {\"label_counts\": {<label>: <count>, ...}}.",
+      "verify": {
+        "type": "json",
+        "subset": {"label_counts": {"auth": 13, "billing": 10, "backend": 7}}
+      }
+    }
+  ]
+}

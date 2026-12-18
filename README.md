@@ -104,10 +104,86 @@ The gateway speaks MCP over stdio and exposes exactly two tools: `search_tools(q
 
 ```bash
 make lint        # ruff
-make test        # 67 tests incl. Docker sandbox escape tests (no API keys needed)
+make test        # 89 tests incl. Docker sandbox escape tests (no API keys needed)
 make bench       # 20 tasks x 2 modes (needs GEMINI_API_KEY + Docker)
 make report      # regenerate results/summary.md from results/raw.jsonl
 ```
+
+## Benchmark Any MCP Server
+
+The bundled 20-task CRM benchmark is just one suite. The generic runner measures
+both modes against **any stdio or Streamable HTTP MCP server** using a portable
+suite file:
+
+```bash
+# Remote HTTP server (LangGraph docs via gitmcp.io)
+uv run python -m bench.run_generic \
+  --suite bench/suites/langgraph_docs.json \
+  --model gemini-2.5-flash \
+  --out results/langgraph_generic.jsonl \
+  --report results/langgraph_generic.md
+
+# Bundled mock CRM through the generic runner (JSON verifiers)
+uv run python -m bench.run_generic --suite bench/suites/mock_crm.json
+
+# Any stdio server, overriding the suite upstream
+uv run python -m bench.run_generic --suite my_suite.json \
+  --upstream "npx -y @modelcontextprotocol/server-filesystem ."
+
+# Any Streamable HTTP server with auth
+export MY_TOKEN='...'
+uv run python -m bench.run_generic --suite my_suite.json \
+  --upstream-url 'https://api.example.com/mcp' --bearer-token-env MY_TOKEN
+
+# Or via make
+make bench-generic SUITE=bench/suites/langgraph_docs.json
+```
+
+### Suite file format
+
+A suite is JSON (TOML and YAML also load) declaring the upstream, an optional
+`setup` command run before each task (for fixture reset), and tasks:
+
+```json
+{
+  "name": "my-server",
+  "upstream": "npx -y my-mcp-server",
+  "env": {"MY_FLAG": "1"},
+  "setup": ["python", "-c", "from pathlib import Path; Path('state.db').unlink(missing_ok=True)"],
+  "tasks": [
+    {
+      "id": "T01",
+      "tier": "docs",
+      "prompt": "Find the rate limit and return JSON {\"limit\": <int>}.",
+      "verify": {"type": "json", "subset": {"limit": 100}},
+      "max_turns": 12
+    }
+  ]
+}
+```
+
+Keys: `upstream` (URL or shell-like command) or explicit `upstream_url` /
+`upstream_command`; `headers` (supports `${ENV_VAR}` expansion); `env`;
+`system_prompt` / `codemode_system_prompt`; `setup` + `setup_timeout`.
+
+### Verifiers
+
+| Type | Fields | Passes when |
+| :--- | :--- | :--- |
+| `contains` | `value` or `values`, `ignore_case` | Answer contains all required text |
+| `regex` | `pattern`, `flags` (`i,m,s,x`) | Pattern matches the answer |
+| `equals` | `value`, `strip` | Answer equals the string |
+| `json` | `equals` or `subset` | Parsed JSON answer matches/subset |
+| `tool_calls` | `any_of`, `all_of`, `none_of`, `min_calls`, `max_calls` | Upstream tool calls satisfy criteria (both modes record actual upstream calls) |
+| `command` | `command`, `timeout`, `cwd`, `env` | Exit code 0; receives `{task_id, prompt, mode, final_answer, tool_calls, metadata}` JSON on stdin |
+| `llm_judge` | `rubric`, optional `threshold` | Judge model returns pass (or score ≥ threshold) |
+| `all_of` / `any_of` | `checks` (list of verifiers) | All / any sub-check passes |
+| `not` | `check` | Sub-check fails |
+
+Other flags: `--mode both|conventional|codemode`, `--provider`, `--tasks`,
+`--resume`, `--judge-model`, `--env KEY=VALUE`, `--header "Name: Value"`,
+`--exec-timeout`, `--max-tool-calls`, `--list-tasks`. Generic results use the
+same JSONL schema as `results/raw.jsonl` plus `suite` / `upstream` fields.
 
 ## When NOT to Use Code Mode
 
@@ -124,8 +200,8 @@ make report      # regenerate results/summary.md from results/raw.jsonl
 
 ```text
 src/codemode_mcp/    Gateway, BM25 schema index, AF_UNIX bridge, Docker sandbox, CLI
-bench/              40-tool mock MCP server, SQLite fixture, 20 tasks, dual-mode LangGraph runner, demo
-tests/              67 tests: schema index, bridge/gateway, sandbox isolation, tasks, runner/report
+bench/              40-tool mock MCP server, SQLite fixture, 20 tasks, dual-mode LangGraph runner, generic suites/runner, demo
+tests/              89 tests: schema index, bridge/gateway, sandbox isolation, tasks, runner/report, generic benchmark
 docs/               Phase guides, tracker, demo.gif
 results/            raw.jsonl (40 real runs) + generated summary.md
 ```

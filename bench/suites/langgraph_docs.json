@@ -1,0 +1,74 @@
+{
+  "name": "langgraph-docs",
+  "description": "Generic benchmark suite for the public LangGraph docs/code MCP server (gitmcp.io).",
+  "upstream_url": "https://gitmcp.io/langchain-ai/langgraph",
+  "tasks": [
+    {
+      "id": "L01_docs_fetch",
+      "tier": "docs_fetch",
+      "prompt": "Fetch the LangGraph documentation and summarize in 2-3 sentences what LangGraph is used for. Mention graphs and state explicitly.",
+      "verify": {
+        "type": "all_of",
+        "checks": [
+          {"type": "contains", "values": ["graph", "state"]},
+          {
+            "type": "tool_calls",
+            "any_of": ["fetch_langgraph_documentation"],
+            "min_calls": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "L02_docs_search",
+      "tier": "docs_search",
+      "prompt": "Search the LangGraph documentation for how to route conditionally between nodes and state the API name used to add conditional edges.",
+      "verify": {
+        "type": "all_of",
+        "checks": [
+          {
+            "type": "any_of",
+            "checks": [
+              {"type": "contains", "value": "add_conditional_edges"},
+              {"type": "contains", "value": "conditional"}
+            ]
+          },
+          {
+            "type": "tool_calls",
+            "any_of": [
+              "search_langgraph_documentation",
+              "fetch_langgraph_documentation"
+            ],
+            "min_calls": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "L03_code_search",
+      "tier": "code_search",
+      "prompt": "Search the LangGraph GitHub repository code for the StateGraph class definition and report the repository-relative Python file path where it is defined.",
+      "verify": {
+        "type": "all_of",
+        "checks": [
+          {"type": "regex", "pattern": "graph/state\\.py"},
+          {
+            "type": "tool_calls",
+            "any_of": ["search_langgraph_code"],
+            "min_calls": 1
+          }
+        ]
+      }
+    },
+    {
+      "id": "L04_docs_llm_judge",
+      "tier": "docs_judge",
+      "prompt": "According to the LangGraph documentation, explain what checkpointers are and how they relate to threads and resuming a graph.",
+      "verify": {
+        "type": "llm_judge",
+        "rubric": "Pass only if the answer explains that checkpointers save graph state (checkpoints) so a run can be resumed or inspected, and mentions threads/thread IDs or the thread config. The answer must be consistent with LangGraph concepts and not invent nonexistent APIs.",
+        "threshold": 0.7
+      }
+    }
+  ]
+}

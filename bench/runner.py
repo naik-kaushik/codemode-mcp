@@ -94,8 +94,17 @@ class RunResult(BaseModel):
     llm_latency_ms: float
     tool_or_sandbox_ms: float
     failure_reason: (
-        Literal["max_turns", "wrong_answer", "sandbox_error", "schema_error"] | None
+        Literal[
+            "max_turns",
+            "wrong_answer",
+            "sandbox_error",
+            "schema_error",
+            "verifier_error",
+        ]
+        | None
     ) = None
+    suite: str | None = None
+    upstream: str | None = None
 
 
 class AgentState(TypedDict):
