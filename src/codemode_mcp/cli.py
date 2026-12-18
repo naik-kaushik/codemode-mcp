@@ -15,7 +15,10 @@ from .gateway import CodeModeGateway, create_proxy_server
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="codemode-mcp",
-        description="Expose any stdio or Streamable HTTP MCP server through search_tools + execute_code.",
+        description=(
+            "Expose any stdio or Streamable HTTP MCP server through search_tools + "
+            "execute_code. Run `codemode-mcp wizard` for interactive client-config setup."
+        ),
     )
     parser.add_argument(
         "--upstream",
@@ -146,6 +149,12 @@ async def _serve(args: argparse.Namespace) -> None:
 
 
 def main(argv: list[str] | None = None) -> None:
-    args = _build_parser().parse_args(argv)
+    args_list = list(sys.argv[1:] if argv is None else argv)
+    if args_list and args_list[0] in {"wizard", "setup"}:
+        from .wizard import wizard_main
+
+        wizard_main(args_list[1:])
+        return
+    args = _build_parser().parse_args(args_list)
     with contextlib.suppress(KeyboardInterrupt):
         asyncio.run(_serve(args))

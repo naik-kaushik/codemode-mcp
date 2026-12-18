@@ -104,10 +104,21 @@ The gateway speaks MCP over stdio and exposes exactly two tools: `search_tools(q
 
 ```bash
 make lint        # ruff
-make test        # 89 tests incl. Docker sandbox escape tests (no API keys needed)
+make test        # 99 tests incl. Docker sandbox escape tests (no API keys needed)
 make bench       # 20 tasks x 2 modes (needs GEMINI_API_KEY + Docker)
 make report      # regenerate results/summary.md from results/raw.jsonl
 ```
+
+### Interactive config wizard
+
+`codemode-mcp wizard` (alias: `setup`) asks for an upstream MCP URL, whether authentication is needed, and any headers—then prints a paste-ready entry for your client's `mcpServers` config:
+
+```bash
+uv run codemode-mcp wizard
+uv run codemode-mcp wizard --no-test   # skip the optional live connection test
+```
+
+It also accepts a stdio command instead of a URL, derives a `codemode-<server>` key, stores auth header values in the config's `env` block referenced via `--header-env` (secrets stay out of `args`), and optionally tests the upstream connection before printing the JSON.
 
 ## Benchmark Any MCP Server
 
@@ -199,9 +210,9 @@ same JSONL schema as `results/raw.jsonl` plus `suite` / `upstream` fields.
 ## Repository Layout
 
 ```text
-src/codemode_mcp/    Gateway, BM25 schema index, AF_UNIX bridge, Docker sandbox, CLI
+src/codemode_mcp/    Gateway, BM25 schema index, AF_UNIX bridge, Docker sandbox, CLI, config wizard
 bench/              40-tool mock MCP server, SQLite fixture, 20 tasks, dual-mode LangGraph runner, generic suites/runner, demo
-tests/              89 tests: schema index, bridge/gateway, sandbox isolation, tasks, runner/report, generic benchmark
+tests/              99 tests: schema index, bridge/gateway, sandbox isolation, tasks, runner/report, generic benchmark, wizard
 docs/               Phase guides, tracker, demo.gif
 results/            raw.jsonl (40 real runs) + generated summary.md
 ```
