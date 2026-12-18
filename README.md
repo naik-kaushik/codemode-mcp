@@ -206,8 +206,9 @@ same JSONL schema as `results/raw.jsonl` plus `suite` / `upstream` fields.
 
 ## Release Status
 
-- **Packaging:** `uv build` produces `codemode_mcp-0.1.0` sdist + wheel; verified with a clean virtualenv install and `codemode-mcp --help`.
-- **PyPI:** not published yet. The `codemode-mcp` distribution name on PyPI is currently owned by an unrelated project (`shivamkr09`), and no PyPI publishing token is configured in this workspace. The distribution name (or a Trusted Publishing workflow to a new name) must be decided before publishing. Until then, install from source with `uv sync` or run directly from the repository as shown above.
+- **Install:** from source for now via `uv sync` (see Quickstart above).
+- **Build:** `uv build` produces the sdist and wheel; `codemode-mcp --help` works from a clean virtualenv install.
+- **PyPI:** not yet published.
 
 ## Repository Layout
 
